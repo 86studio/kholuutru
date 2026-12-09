@@ -89,7 +89,7 @@ const short=n=>{n=Number(n||0);return n>=1e6?(Math.round(n/1e5)/10).toString().r
 const dmy=s=>s?s.slice(8,10)+'/'+s.slice(5,7):'';
 const DAYS=['T2','T3','T4','T5','T6','T7','CN'];
 const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
-let P=null,tab='tong',mi=5,posAll=false;
+let P=null,tab='tong',mi=5,posAll=false,di=0;
 
 async function decrypt(pack,pw){
  const enc=new TextEncoder();
@@ -114,7 +114,15 @@ function ago(iso){const s=(Date.now()-new Date(iso))/1000;if(isNaN(s))return'';i
 function when(iso){const d=new Date(iso);if(isNaN(d))return'';return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')+' '+String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')}
 
 function hot(){const t=(P.hen||[]).filter(h=>h.d===P.today);return t.length?'<div class="card hot"><div class="k" style="color:inherit;opacity:.75">📅 Hôm nay có '+t.length+' khách hẹn</div>'+t.map(h=>'<div style="font-weight:700;margin-top:4px">'+esc(h.t)+' · '+esc(h.dv)+(h.n?' · '+esc(h.n):'')+'</div>').join('')+'</div>':''}
-function henSec(){const L=(P.hen||[]).filter(h=>h.d>P.today);return L.length?'<h3>Lịch hẹn sắp tới ('+L.length+')</h3><div class="card" style="padding:4px 16px">'+L.map(h=>'<div class="line"><span class="tag">'+dmy(h.d)+'</span><span class="grow"><b>'+esc(h.t)+'</b> · '+esc(h.dv)+' · '+esc(h.ng)+(h.n?'<div class="mu" style="font-size:.82rem">'+esc(h.n)+'</div>':'')+'</span></div>').join('')+'</div>':''}
+function henSec(){const L=(P.hen||[]);return '<h3>Lịch hẹn ('+L.length+')</h3><div class="card" style="padding:4px 16px">'+(L.length?L.map(h=>{const td=h.d===P.today;return '<div class="line"><span class="tag" style="'+(td?'background:var(--task);color:#111;border-color:var(--task);font-weight:700':'')+'">'+(td?'Hôm nay':dmy(h.d))+'</span><span class="grow"><b>'+esc(h.t)+'</b> · '+esc(h.dv)+' · '+esc(h.ng)+(h.n?'<div class="mu" style="font-size:.82rem">'+esc(h.n)+'</div>':'')+'</span></div>'}).join(''):'<div class="mu center" style="padding:14px">Chưa có lịch hẹn nào.</div>')+'</div>'}
+function dayBox(){const d=new Date(P.today+'T12:00:00');d.setDate(d.getDate()-di);const iso=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+ const D=(P.days||{})[iso]||{rev:0,chi:0,thu:[],cl:[]},DN=['CN','T2','T3','T4','T5','T6','T7'];
+ const th=D.thu.length?D.thu.map(x=>'<div class="line"><span class="grow">'+esc(x.l)+(x.k?' <span class="tag">khuyên kiểu</span>':'')+(x.c==='moi'?' <span class="tag">mới</span>':x.c==='cu'?' <span class="tag">cũ</span>':'')+'</span><b>'+fmt(x.a)+'</b></div>').join(''):'<div class="mu center" style="padding:8px">Không có khoản thu.</div>';
+ const ch=D.cl.length?'<div class="k" style="margin:10px 0 2px">Chi trong ngày</div>'+D.cl.map(x=>'<div class="line"><span class="grow">'+esc(x.l)+'</span><b style="color:var(--bad)">'+fmt(x.a)+'</b></div>').join(''):'';
+ return '<div class="card"><div class="nav" style="margin:0 0 8px"><button class="arr" data-a="dprev" '+(di>=44?'disabled':'')+'>◀</button><b>'+DN[d.getDay()]+' '+dmy(iso)+(di===0?' (hôm nay)':'')+'</b><button class="arr" data-a="dnext" '+(di<=0?'disabled':'')+'>▶</button></div>'
+ +'<div class="center"><div class="k">Doanh thu ngày</div><div class="big num" style="font-size:2.4rem;color:var(--ok)">'+fmt(D.rev)+'<span style="font-size:.9rem;opacity:.7"> đ</span></div>'
+ +'<div class="mu" style="font-size:.85rem">Chi '+fmt(D.chi)+' · Lợi nhuận '+fmt(D.rev-D.chi)+' · '+D.thu.length+' lượt</div></div>'
+ +'<div style="margin-top:8px">'+th+ch+'</div>'+(di?'<div class="center" style="margin-top:8px"><button class="chip" data-a="dtoday">Về hôm nay</button></div>':'')+'</div>'}
 function srcV(m){const S=m.src||[],ok=S.filter(s=>s.n!=='Chưa ghi nguồn'),none=S.find(s=>s.n==='Chưa ghi nguồn'),tot=ok.reduce((a,s)=>a+s.c,0);
  return '<div class="card"><div class="row" style="margin-bottom:6px"><b class="grow">Khách theo nguồn</b><span class="mu">'+tot+' khách</span></div>'+(ok.length?ok.map(s=>{const p=tot?Math.round(s.c*100/tot):0;return '<div class="row"><span class="grow">'+esc(s.n)+'</span><span class="mu">'+p+'%</span><b>'+s.c+'</b></div><div class="bar"><i style="width:'+p+'%"></i></div>'}).join('')+(none?'<div class="mu" style="font-size:.82rem">Chưa ghi nguồn: '+none.c+' khách</div>':''):'<div class="mu center" style="padding:10px">Chưa có dữ liệu.</div>')+'</div>'}
 function vTong(){
@@ -137,6 +145,7 @@ function vTien(){
  const pos=list.length?'<table><tr><th>#</th><th>Vị trí</th><th class="r">Lượt</th><th class="r">Doanh thu</th><th class="r">Khuyên kiểu</th></tr>'+list.map((p,i)=>'<tr><td>'+(i+1)+'</td><td><b>'+esc(p.pos)+'</b><div class="bar" style="margin:4px 0 0;height:5px"><i style="width:'+Math.round(p.qty*100/pmx)+'%"></i></div></td><td class="r">'+p.qty+'</td><td class="r">'+fmt(p.rev)+'</td><td class="r">'+p.kieu+'</td></tr>').join('')+'</table>':'<div class="mu center" style="padding:10px">Chưa có dữ liệu.</div>';
  const tbl='<div style="overflow:auto"><table><tr><th>Tháng</th><th class="r">Doanh thu</th><th class="r">Chi phí</th><th class="r">Lợi nhuận</th><th class="r">Khách M-C</th></tr>'+P.months.slice().reverse().map(x=>'<tr><td>'+x.m.slice(5)+'/'+x.m.slice(0,4)+'</td><td class="r">'+fmt(x.rev)+'</td><td class="r">'+fmt(x.cost)+'</td><td class="r" style="color:'+(x.profit>=0?'var(--ok)':'var(--bad)')+'">'+fmt(x.profit)+'</td><td class="r">'+x.kmoi+'-'+x.kcu+'</td></tr>').join('')+'</table></div>';
  return '<div class="nav"><button class="arr" data-a="mprev" '+(mi<=0?'disabled':'')+'>◀</button><b>Tháng '+mo+'/'+y+'</b><button class="arr" data-a="mnext" '+(mi>=P.months.length-1?'disabled':'')+'>▶</button></div>'
+ +dayBox()
  +'<div class="card"><div class="k" style="margin-bottom:8px">Doanh thu theo nguồn</div>'+src+'<div class="mu" style="font-size:.85rem">Chi phí cố định '+fmt(m.fixed)+' đ · phát sinh '+fmt(m.var)+' đ</div></div>'
  +'<div class="card"><div class="row" style="margin-bottom:8px"><b class="grow">Vị trí xỏ phổ biến</b><button class="chip '+(posAll?'':'on')+'" data-a="pm">Tháng này</button><button class="chip '+(posAll?'on':'')+'" data-a="pa">Tất cả</button></div>'+pos+'</div>'
  +srcV(m)
@@ -148,7 +157,7 @@ function vViec(){
  const T=P.tasks,pct=T.week_total?Math.round(T.week_done*100/T.week_total):0;
  const any=T.overdue.length+T.today.length+T.upcoming.length+T.nodue.length;
  return '<div class="card"><div class="row"><b>Tiến độ tuần này</b><span class="grow"></span><span class="mu">'+T.week_done+' / '+T.week_total+' ('+pct+'%)</span></div><div class="bar"><i style="width:'+pct+'%;background:var(--task)"></i></div></div>'
- +hot()+henSec()+sec('<span class="late">Quá hạn</span>',T.overdue)+sec('Hôm nay',T.today)+sec('Sắp tới',T.upcoming)+sec('Không có hạn',T.nodue)
+ +henSec()+sec('<span class="late">Quá hạn</span>',T.overdue)+sec('Hôm nay',T.today)+sec('Sắp tới',T.upcoming)+sec('Không có hạn',T.nodue)
  +(any?'':'<div class="card mu center">Không có việc nào đang mở.</div>')+sec('Đã xong 7 ngày qua',T.done);
 }
 function render(){
@@ -162,7 +171,7 @@ function render(){
  $('#view').innerHTML=({tong:vTong,tien:vTien,viec:vViec})[tab]();
 }
 document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t||!P)return;const a=t.dataset.a;
- if(a==='tab')tab=t.dataset.id;else if(a==='mprev'&&mi>0)mi--;else if(a==='mnext'&&mi<P.months.length-1)mi++;else if(a==='pm')posAll=false;else if(a==='pa')posAll=true;
+ if(a==='tab')tab=t.dataset.id;else if(a==='mprev'&&mi>0)mi--;else if(a==='mnext'&&mi<P.months.length-1)mi++;else if(a==='pm')posAll=false;else if(a==='pa')posAll=true;else if(a==='dprev'&&di<44)di++;else if(a==='dnext'&&di>0)di--;else if(a==='dtoday')di=0;
  render();window.scrollTo(0,0)});
 
 async function open(pw,remember,auto){
