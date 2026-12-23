@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#000000">
 <title>86 Studio</title>
 <style>
-:root{--main:#ff2d55;--bg:#161618;--sf:#050506;--sf2:#17171a;--tx:#f2f2f4;--mu:#8d8d96;--bd:#26262b;--ok:#39ff5a;--bad:#ff4d6d;--money:#ff5a1f;--task:#e6ff1f;--r:22px;
+:root{--main:#ff2d55;--bg:#161618;--sf:#050506;--sf2:#17171a;--tx:#f2f2f4;--mu:#8d8d96;--bd:#26262b;--ok:#39ff5a;--bad:#ff4d6d;--money:#ff5a1f;--task:#e6ff1f;--note:#b24bff;--r:22px;
 --num:"Bahnschrift Light Condensed","Bahnschrift SemiLight Condensed","Bahnschrift Condensed","Arial Narrow","Segoe UI",sans-serif}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--tx);font-family:"Segoe UI",system-ui,-apple-system,sans-serif;line-height:1.45;padding-bottom:env(safe-area-inset-bottom)}
@@ -64,6 +64,23 @@ td.r,th.r{text-align:right}
 #login button{width:100%;font:inherit;font-weight:700;padding:12px;border:0;border-radius:99px;background:var(--main);color:#fff;cursor:pointer}
 #err{color:var(--bad);min-height:1.4em;margin-top:8px;font-size:.9rem}
 .rem{display:flex;gap:8px;align-items:center;font-size:.85rem;color:var(--mu);margin-bottom:10px}
+.pin{background:rgba(250,204,21,.24);border:2px solid #facc15;box-shadow:0 0 24px rgba(250,204,21,.2);color:#fffbe6;border-radius:var(--r);padding:12px 14px;margin-bottom:12px}
+.pin .k{color:#facc15}
+.pr{display:flex;gap:9px;align-items:flex-start;padding:7px 0;border-bottom:1px solid rgba(250,204,21,.25);font-weight:600}
+.pr:last-child{border-bottom:0}
+.pr .tx{flex:1;min-width:0}
+.cb{flex:none;width:19px;height:19px;margin-top:1px;border-radius:5px;border:1.8px solid rgba(250,204,21,.85);display:inline-grid;place-items:center;font-size:12px;font-weight:900;line-height:1;color:transparent}
+.cb.on{background:#22c55e;border-color:#22c55e;color:#fff}
+.cb.bad{background:rgba(239,68,68,.2);border-color:#ef4444;color:#ef4444}
+.pr.done .tx{text-decoration:line-through;opacity:.55}
+.pdl{flex:none;align-self:center;font-size:.74rem;font-weight:700;padding:1px 8px;border-radius:7px;background:#16a34a;color:#fff;white-space:nowrap;min-width:78px;text-align:center}
+.pr.done .pdl{opacity:.5}
+.pim{flex:none;align-self:center;display:inline-flex;width:19px;height:17px}
+.nd{background:var(--sf);border:1px solid var(--bd);border-radius:var(--r);padding:10px 14px;margin-bottom:10px}
+.nd.td{border-color:var(--note);box-shadow:0 0 18px color-mix(in srgb,var(--note) 35%,transparent)}
+.nd .h{display:flex;align-items:center;gap:8px;margin-bottom:4px;font-weight:700}
+.nd .li{display:flex;gap:8px;align-items:flex-start;padding:4px 0}
+.nd .li.done .tx{text-decoration:line-through;color:var(--mu)}
 @media(max-width:520px){.big{font-size:2.8rem}.mid,.kh{font-size:1.5rem}.grid3{grid-template-columns:1fr}}
 </style>
 </head>
@@ -163,15 +180,30 @@ function vViec(){
  +henSec()+sec('<span class="late">Quá hạn</span>',T.overdue)+sec('Hôm nay',T.today)+sec('Sắp tới',T.upcoming)+sec('Không có hạn',T.nodue)
  +(any?'':'<div class="card mu center">Không có việc nào đang mở.</div>')+sec('Đã xong 7 ngày qua',T.done);
 }
+const TRI='<svg viewBox="0 0 24 22" width="19" height="17" aria-hidden="true"><path d="M12 2 L22.5 20 H1.5 Z" fill="#dc2626" stroke="#dc2626" stroke-width="2.4" stroke-linejoin="round"/><rect x="10.9" y="7.6" width="2.2" height="6.6" rx="1.1" fill="#fff"/><circle cx="12" cy="17" r="1.3" fill="#fff"/></svg>';
+function todayIso(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function fdl(s){return s&&s.length===10?s.slice(8,10)+'/'+s.slice(5,7)+'/'+s.slice(0,4):''}
+function vNote(){
+ const N=P.note||{pin:[],days:[]},t0=todayIso();
+ const done=N.pin.filter(x=>x.x).length;
+ const pin='<div class="pin"><div class="row" style="margin-bottom:6px"><span class="k grow">📌 Note ghim · việc lớn, làm dài ngày</span>'+(N.pin.length?'<span class="tag" style="background:#facc15;color:#3b2f00;border-color:#facc15;font-weight:700">'+done+'/'+N.pin.length+'</span>':'')+'</div>'
+  +(N.pin.length?N.pin.map(x=>{const over=!x.x&&x.dl&&t0>x.dl;return '<div class="pr'+(x.x?' done':'')+'"><span class="cb '+(x.x?'on':over?'bad':'')+'">'+(over?'✕':'✓')+'</span><span class="tx">'+esc(x.t)+'</span>'+(x.dl?'<span class="pdl">'+fdl(x.dl)+'</span>':'')+'<span class="pim">'+(x.i?TRI:'')+'</span></div>'}).join(''):'<div class="mu" style="padding:6px 0">Chưa có note ghim.</div>')+'</div>';
+ const DN=['CN','T2','T3','T4','T5','T6','T7'];
+ const up=N.days.filter(d=>d.d>=t0),past=N.days.filter(d=>d.d<t0).reverse();
+ const box=d=>{const dt=new Date(d.d+'T12:00:00'),n=d.it.filter(x=>x.x).length;return '<div class="nd'+(d.d===t0?' td':'')+'"><div class="h"><span>'+DN[dt.getDay()]+' '+dmy(d.d)+'</span>'+(d.d===t0?'<span class="tag" style="background:var(--note);color:#111;border-color:var(--note)">Hôm nay</span>':'')+'<span class="grow"></span><span class="mu" style="font-size:.8rem">'+n+'/'+d.it.length+'</span></div>'
+  +d.it.map(x=>'<div class="li'+(x.x?' done':'')+'"><span class="cb '+(x.x?'on':'')+'" style="border-color:'+(x.x?'#22c55e':'var(--mu)')+'">✓</span><span class="tx">'+esc(x.t)+'</span></div>').join('')+'</div>'};
+ return pin+'<h3>Ghi chú theo ngày</h3>'+(up.length||past.length?up.map(box).join('')+(past.length?'<h3>Những ngày trước</h3>'+past.map(box).join(''):''):'<div class="card mu center">Chưa có ghi chú ngày nào.</div>');
+}
 function render(){
- const c={tong:P.main,tien:(P.mau&&P.mau.money)||'#ff5a1f',viec:(P.mau&&P.mau.tasks)||'#e6ff1f'};
+ const c={tong:P.main,tien:(P.mau&&P.mau.money)||'#ff5a1f',viec:(P.mau&&P.mau.tasks)||'#e6ff1f',note:(P.mau&&P.mau.note)||'#b24bff'};
+ if(P.mau&&P.mau.note)document.documentElement.style.setProperty('--note',P.mau.note);
  document.documentElement.style.setProperty('--main',P.main);
  if(P.mau&&P.mau.money)document.documentElement.style.setProperty('--money',P.mau.money);
  if(P.mau&&P.mau.tasks)document.documentElement.style.setProperty('--task',P.mau.tasks);
  $('#brand').textContent=P.ten;document.title=P.ten;
  $('#upd').textContent='Cập nhật '+when(P.updated)+' ('+ago(P.updated)+')';
- $('#nav').innerHTML=[['tong','Tổng quan'],['tien','Doanh thu'],['viec','Công việc']].map(([k,l])=>'<button class="tab '+(tab===k?'on':'')+'" style="--c:'+c[k]+'" data-a="tab" data-id="'+k+'">'+l+'</button>').join('');
- $('#view').innerHTML=({tong:vTong,tien:vTien,viec:vViec})[tab]();
+ $('#nav').innerHTML=[['tong','Tổng quan'],['tien','Doanh thu'],['viec','Công việc'],['note','Note']].map(([k,l])=>'<button class="tab '+(tab===k?'on':'')+'" style="--c:'+c[k]+'" data-a="tab" data-id="'+k+'">'+l+'</button>').join('');
+ $('#view').innerHTML=({tong:vTong,tien:vTien,viec:vViec,note:vNote})[tab]();
 }
 document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t||!P)return;const a=t.dataset.a;
  if(a==='tab')tab=t.dataset.id;else if(a==='mprev'&&mi>0)mi--;else if(a==='mnext'&&mi<P.months.length-1)mi++;else if(a==='pm')posAll=false;else if(a==='pa')posAll=true;else if(a==='dprev'&&di<44)di++;else if(a==='dnext'&&di>0)di--;else if(a==='dtoday')di=0;
